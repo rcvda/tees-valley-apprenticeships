@@ -1,0 +1,27 @@
+{
+  "title": "Tees Valley Apprenticeships — a living dataset",
+  "description": "The figures and boundaries behind RCVDA's Tees Valley apprenticeship dashboards: apprenticeship starts, achievements and participation for the five Tees Valley local authorities, with Tees Valley, North East and England benchmarks, broken down by level, age, sex, ethnicity and sector subject area, with per-head rates and national/regional context (levy split, provider type, achievement rate, vacancies). Compiled from the DfE Apprenticeships release and the FE data library starts-since-2010 series. GSS-keyed Local Authority District boundaries included. Published by Redcar & Cleveland Voluntary Development Agency (RCVDA).",
+  "upload_type": "dataset",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Neal, Peter",
+      "orcid": "0009-0005-8101-5785",
+      "affiliation": "Redcar & Cleveland Voluntary Development Agency (RCVDA)"
+    }
+  ],
+  "keywords": [
+    "apprenticeships",
+    "skills",
+    "Tees Valley",
+    "further education",
+    "education",
+    "open data"
+  ],
+  "communities": [
+    {
+      "identifier": "rcvda"
+    }
+  ]
+}
