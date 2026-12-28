@@ -199,6 +199,89 @@ for y,g in ve.groupby("yp"):
     vacancies[ENG][y]={"vacancies":num(pd.to_numeric(g.vacancies,errors="coerce").sum()),
                        "adverts":num(pd.to_numeric(g.adverts,errors="coerce").sum())}
 
+
+# ---------- 6. provider funding (final funded values, 2017/18..2024/25) ----------
+FFV = os.path.join(HOME,"mnt","OneDrive-RCVDA-RCVDA","Data","Department for Education (DfE)","Further Education and Skills")
+OFSTED = os.path.join(HOME,"mnt","OneDrive-RCVDA-RCVDA","Data","Ofsted","FE and Skills Provider List","Further_education_and_skills_-_as_at_31_August_2026.csv")
+FFV_FILES=[("2017-18","2017-18_Funded___Delivered__-_03-06-2019_-_2.xlsx"),
+ ("2018-19","2018-19_Delivered_and_Funded-_version_1.1__13-07-2020.xlsx"),
+ ("2019-20","2019_20_Funded_Publication_version1_.xlsx"),
+ ("2020-21","2020_21_Funded_Publication_version1_.xlsx"),
+ ("2021-22","2021_to_2022_final_funding_values.ods"),
+ ("2022-23","2022_to_2023_funding_values__March_2025___1_.ods"),
+ ("2023-24","Final_funded_values_data__2023_to_2024__September_2025_.ods"),
+ ("2024-25","2024_to_2025_final_funding_values_.xlsx")]
+TV_LAS={"Darlington","Hartlepool","Middlesbrough","Redcar and Cleveland","Stockton-on-Tees"}
+PF_OVERRIDE={
+ "10004589":("North East","Middlesbrough"),
+ "10005414":("North East","Redcar and Cleveland"),
+ "10005775":("North East","Middlesbrough"),
+}
+def pf_classify(h):
+    u=str(h).upper()
+    if "DELIVERED" in u: return None
+    if not (("APPRENTICE" in u) or ("APPS LEVY" in u)): return None
+    if any(k in u for k in ["PROCURED","CARRY","PRE-MAY","MAY 17"]): return "other"
+    if "NON-LEVY" in u or "NON LEVY" in u: return "nonlevy"
+    if "LEVY" in u: return "levy"
+    return "other"
+def pf_num(v):
+    try: return float(v)
+    except: return 0.0
+_of=pd.read_csv(OFSTED,dtype=str,encoding="utf-8-sig")
+OF_REG=dict(zip(_of["Provider UKPRN"],_of["Region"]))
+OF_LA=dict(zip(_of["Provider UKPRN"],_of["Local authority"]))
+OF_NM=dict(zip(_of["Provider UKPRN"],_of["Provider name"]))
+def pf_rla(u,basis):
+    if basis=="adjusted" and u in PF_OVERRIDE: return PF_OVERRIDE[u]
+    return (OF_REG.get(u), OF_LA.get(u))
+FY=[y for y,_ in FFV_FILES]
+BASES=("registered","adjusted")
+pf_nat={b:{ENG:{},NE:{},TV:{}} for b in BASES}
+pf_prov={b:{} for b in BASES}
+pf_cov={}
+for _y,_fn in FFV_FILES:
+    _xl=pd.ExcelFile(os.path.join(FFV,_y+" Final Funded Values to Training Providers",_fn)); _sh=_xl.sheet_names[0]
+    _raw=_xl.parse(_sh,header=None,dtype=str)
+    _hi=next(i for i in range(45) if any("UKPRN" in str(x).upper() for x in _raw.iloc[i].tolist()))
+    _cols=[str(x).replace("\n"," ").strip() for x in _raw.iloc[_hi].tolist()]
+    _ukc=next(j for j,c in enumerate(_cols) if "UKPRN" in c.upper())
+    _nmc=next(j for j,c in enumerate(_cols) if "PROVIDER NAME" in c.upper())
+    _bk={"levy":[],"nonlevy":[],"other":[]}
+    for j,c in enumerate(_cols):
+        _b=pf_classify(c)
+        if _b: _bk[_b].append(j)
+    _nat={b:{a:{"levy":0.0,"nonlevy":0.0,"other":0.0} for a in (ENG,NE,TV)} for b in BASES}
+    _prov={b:[] for b in BASES}
+    _matched=0.0; _tot=0.0
+    for _,r in _raw.iloc[_hi+1:].iterrows():
+        u=str(r.iloc[_ukc]).strip()
+        if not u.replace(".0","").isdigit():
+            try: u=str(int(float(u)))
+            except: continue
+        lv=sum(pf_num(r.iloc[j]) for j in _bk["levy"]); nl=sum(pf_num(r.iloc[j]) for j in _bk["nonlevy"]); ot=sum(pf_num(r.iloc[j]) for j in _bk["other"])
+        tt=lv+nl+ot; _tot+=tt
+        if OF_REG.get(u) is not None: _matched+=tt
+        nme=OF_NM.get(u) or str(r.iloc[_nmc]).strip()
+        for b in BASES:
+            reg,la=pf_rla(u,b)
+            _nat[b][ENG]["levy"]+=lv; _nat[b][ENG]["nonlevy"]+=nl; _nat[b][ENG]["other"]+=ot
+            if reg==NE:
+                _nat[b][NE]["levy"]+=lv; _nat[b][NE]["nonlevy"]+=nl; _nat[b][NE]["other"]+=ot
+            if la in TV_LAS:
+                _nat[b][TV]["levy"]+=lv; _nat[b][TV]["nonlevy"]+=nl; _nat[b][TV]["other"]+=ot
+                _prov[b].append({"ukprn":u,"name":nme,"la":la,"levy":int(round(lv)),"nonlevy":int(round(nl)),"other":int(round(ot)),"total":int(round(tt))})
+    for b in BASES:
+        for a in (ENG,NE,TV):
+            d=_nat[b][a]; sm=d["levy"]+d["nonlevy"]+d["other"]
+            pf_nat[b][a][_y]={"levy":int(round(d["levy"])),"nonlevy":int(round(d["nonlevy"])),"other":int(round(d["other"])),"total":int(round(sm))}
+        pf_prov[b][_y]=sorted(_prov[b],key=lambda x:-x["total"])
+    pf_cov[_y]=round(_matched/_tot*100,1) if _tot else None
+provider_funding={"funding_years":FY,"basis_default":"adjusted","national":pf_nat,"tv_providers":pf_prov,
+  "ofsted_match_pct":pf_cov,"overrides":[{"ukprn":k,"region":v[0],"la":v[1]} for k,v in PF_OVERRIDE.items()]}
+report.append("Provider funding %s..%s | TV %s adjusted total PND %s (registered %s)"%(FY[0],FY[-1],FY[-1],
+  format(pf_nat["adjusted"][TV][FY[-1]]["total"],","),format(pf_nat["registered"][TV][FY[-1]]["total"],",")))
+
 # ---------- assemble ----------
 meta={
  "title":"Apprenticeships in Tees Valley",
@@ -213,18 +296,22 @@ meta={
    "detailed":{"label":"DfE, Apprenticeships 2024/25 — geography detailed by sex, level, ethnicity, sector subject area","url":"https://explore-education-statistics.service.gov.uk/find-statistics/apprenticeships/2024-25"},
    "population":{"label":"DfE, Apprenticeships 2024/25 — starts/participation per 100,000 population","url":"https://explore-education-statistics.service.gov.uk/find-statistics/apprenticeships/2024-25"},
    "since2010":{"label":"DfE FE data library — apprenticeship starts since May 2010 by local authority (to 2019/20)","url":"https://www.gov.uk/government/statistical-data-sets/fe-data-library-apprenticeships"},
-   "headline":{"label":"DfE, Apprenticeships 2024/25 — headline full-year by level, levy, age, provider type (national/regional)","url":"https://explore-education-statistics.service.gov.uk/find-statistics/apprenticeships/2024-25"}
+   "headline":{"label":"DfE, Apprenticeships 2024/25 — headline full-year by level, levy, age, provider type (national/regional)","url":"https://explore-education-statistics.service.gov.uk/find-statistics/apprenticeships/2024-25"},
+   "funding":{"label":"DfE/ESFA final funded values to training providers 2017/18–2024/25 (apprenticeship levy and non-levy paid to providers), with Ofsted FE & skills provider list for region","url":"https://www.gov.uk/guidance/19-funding-allocations"}
  },
  "notes":[
    "Borough starts, achievements and participation by level, age and sex cover 2019/20 onward; before that, borough data is starts only.",
    "Ethnicity and sector subject area are a 2024/25 snapshot at borough level.",
    "Levy split, provider type and the achievement rate are published at England and North East level only.",
-   "The long starts trend is learner-residence based; 2010/11–2018/19 is from the FE data library series, 2019/20 onward from the full-year release."
+   "The long starts trend is learner-residence based; 2010/11–2018/19 is from the FE data library series, 2019/20 onward from the full-year release.",
+   "Provider funding is from the DfE/ESFA final funded values (apprenticeship money actually paid to each provider), 2017/18 onward — the levy era. It is provider-identity, not learner geography: Tees Valley and North East here mean providers based in that area, not apprenticeship money for residents there.",
+   "Provider region uses the Ofsted FE & skills provider list (registered location). The Local-view basis additionally counts TTE Training, Redcar & Cleveland College and Cleveland Youth Association as Tees Valley. Providers absent from the current list (closed/merged) carry no region, so early-year North East and Tees Valley totals are slight undercounts (see ofsted_match_pct)."
  ]
 }
 out={"meta":meta,"starts_trend":start_trend,"headline":headline,"by_level":by_level,
      "by_age":by_age,"by_sex":by_sex,"per_capita":per_capita,"ethnicity":ethnicity,"ssa":ssa,
-     "context":{"levy":levy,"provider":provider,"achievement_rate":ach_rate,"vacancies":vacancies}}
+     "context":{"levy":levy,"provider":provider,"achievement_rate":ach_rate,"vacancies":vacancies},
+     "provider_funding":provider_funding}
 os.makedirs(os.path.dirname(OUT),exist_ok=True)
 with open(OUT,"w") as f: json.dump(out,f,indent=1,ensure_ascii=False)
 
