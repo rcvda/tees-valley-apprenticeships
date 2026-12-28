@@ -278,6 +278,7 @@ for _y,_fn in FFV_FILES:
         pf_prov[b][_y]=sorted(_prov[b],key=lambda x:-x["total"])
     pf_cov[_y]=round(_matched/_tot*100,1) if _tot else None
 provider_funding={"funding_years":FY,"basis_default":"adjusted","national":pf_nat,"tv_providers":pf_prov,
+  "national_hq":["10019026","10005642","10003345","10023428","10088339"],
   "ofsted_match_pct":pf_cov,"overrides":[{"ukprn":k,"region":v[0],"la":v[1]} for k,v in PF_OVERRIDE.items()]}
 report.append("Provider funding %s..%s | TV %s adjusted total PND %s (registered %s)"%(FY[0],FY[-1],FY[-1],
   format(pf_nat["adjusted"][TV][FY[-1]]["total"],","),format(pf_nat["registered"][TV][FY[-1]]["total"],",")))
