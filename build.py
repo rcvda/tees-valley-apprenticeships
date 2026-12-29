@@ -92,6 +92,14 @@ def det_area(area):
     if area==NE: return det[(det.geographic_level=="Regional")&(det.region_code==NE_CODE)]
     if area==ENG: return det[det.geographic_level=="National"]
     return None
+ETH_LABELS=[("Asian / Asian British","Asian or Asian British"),
+ ("Black / African / Caribbean / Black British","Black, African, Caribbean or Black British"),
+ ("Mixed / Multiple ethnic groups","Mixed or multiple ethnic groups"),
+ ("White","White"),("Other ethnic group","Other ethnic group"),("Unknown","Not known")]
+def eth_relabel(d):
+    extra=set(d)-{k for k,_ in ETH_LABELS}
+    assert not extra, "Unmapped DfE ethnicity labels: %s"%sorted(extra)
+    return {n:d[k] for k,n in ETH_LABELS if k in d}
 ethnicity={a:{} for a in BOROUGHS+[TV,NE,ENG]}
 ssa={a:{} for a in BOROUGHS+[TV,NE,ENG]}
 def agg(area, col, filt):
@@ -111,7 +119,7 @@ def agg(area, col, filt):
         out[k]=num(g.starts.map(lambda x: pd.to_numeric(x,errors="coerce")).sum())
     return out
 for a in BOROUGHS+[TV,NE,ENG]:
-    ethnicity[a]=agg(a,"ethnicity_major",None)
+    ethnicity[a]=eth_relabel(agg(a,"ethnicity_major",None))
     ssa[a]=agg(a,"ssa_tier_1",None)
 report.append(f"Snapshot year (ethnicity/SSA): {snap}")
 
