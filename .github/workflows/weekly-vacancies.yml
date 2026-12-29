@@ -1,0 +1,35 @@
+name: Weekly vacancy count
+on:
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weekly-vacancies
+  cancel-in-progress: false
+jobs:
+  vacancies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Count live adverts
+        env:
+          DISPLAY_ADVERT_API_KEY: ${{ secrets.DISPLAY_ADVERT_API_KEY }}
+        run: python fetch_vacancies.py
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/vacancies-live.json
+          git diff --cached --quiet || git commit -m "Weekly vacancy count $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Refresh the copy the dashboards read
+        run: |
+          sleep 60
+          curl -fsS "https://purge.jsdelivr.net/gh/rcvda/tees-valley-apprenticeships@main/data/vacancies-live.json"

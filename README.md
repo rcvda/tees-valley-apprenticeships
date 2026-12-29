@@ -25,6 +25,12 @@ WordPress plugins, each a bundled-fallback consumer of this one dataset:
   achievement rate, vacancies).
 - `data/geo/tv-boroughs.geojson` — the five Local Authority District boundaries, keyed on the ONS GSS
   code (`LAD26CD`) so the choropleth joins by code, not by name.
+- `data/vacancies-live.json` — weekly counts of live apprenticeship adverts for each borough, the Tees
+  Valley, the North East and England, with a dated history row for each run. Counts only: no advert
+  text, employer names or contact details.
+- `fetch_vacancies.py` — writes `data/vacancies-live.json` from the DfE Display Advert API, placing each
+  advert by workplace postcode through postcodes.io. Run weekly by `.github/workflows/weekly-vacancies.yml`,
+  which reads the API key from the repository secret `DISPLAY_ADVERT_API_KEY`.
 - `build.py` — the reproducible builder: reads the held DfE release from the canonical RCVDA Data
   store and writes `data/apprenticeships-data.json`. The raw DfE files (hundreds of MB) stay out of
   this repo.
@@ -42,7 +48,7 @@ available under the Open Government Licence v3.0. Boundaries are ONS Local Autho
 
 ## How it updates
 
-These are periodic official releases, not a weekly feed. On a new DfE *Apprenticeships* release, point
+The live advert counts refresh every Monday. Everything else comes from periodic official releases. On a new DfE *Apprenticeships* release, point
 `build.py` at the newly held release in the Data store and re-run it, then commit the regenerated JSON.
 jsDelivr caches `main` for up to ~12h, so the dashboards pick up a change within half a day of a push
 (purge the file to force it sooner).
