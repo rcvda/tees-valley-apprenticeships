@@ -27,7 +27,8 @@ WordPress plugins, each a bundled-fallback consumer of this one dataset:
   code (`LAD26CD`) so the choropleth joins by code, not by name.
 - `data/vacancies-live.json` — weekly counts of live apprenticeship adverts for each borough, the Tees
   Valley, the North East and England, with a dated history row for each run. Counts only: no advert
-  text, employer names or contact details.
+  text, employer names or contact details. NHS Jobs and Civil Service Jobs adverts are held separately under
+  `additional` and are not in the main counts.
 - `fetch_vacancies.py` — writes `data/vacancies-live.json` from the DfE Display Advert API, placing each
   advert by workplace postcode through postcodes.io. Run weekly by `.github/workflows/weekly-vacancies.yml`,
   which reads the API key from the repository secret `DISPLAY_ADVERT_API_KEY`.

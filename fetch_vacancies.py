@@ -10,6 +10,7 @@ import datetime
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -30,6 +31,7 @@ BOROUGHS = {
 }
 TV, NE, ENG = "Tees Valley", "North East", "England"
 AREAS = list(BOROUGHS.values()) + [TV, NE, ENG]
+EXTRA = {"Nhs": "NHS Jobs", "Csj": "Civil Service Jobs"}
 
 
 def request_json(url, headers=None, body=None, tries=4):
@@ -55,14 +57,17 @@ def request_json(url, headers=None, body=None, tries=4):
             time.sleep(15 * attempt)
 
 
-def fetch_adverts(key):
+def fetch_adverts(key, source=None):
+    headers = {"Ocp-Apim-Subscription-Key": key, "X-Version": "2"}
+    if source:
+        headers["AdditionalDataSources"] = source
     adverts, page = {}, 1
     while True:
         query = urllib.parse.urlencode({"PageNumber": page, "PageSize": 100, "Sort": "AgeAsc"})
-        d = request_json(f"{API}/vacancy?{query}", {"Ocp-Apim-Subscription-Key": key, "X-Version": "2"})
+        d = request_json(f"{API}/vacancy?{query}", headers)
         rows = d.get("vacancies") or []
         for v in rows:
-            adverts[v["vacancyReference"]] = v
+            adverts[v.get("vacancyReference") or v.get("vacancyUrl")] = v
         if not rows or page >= (d.get("totalPages") or 1):
             break
         page += 1
@@ -70,11 +75,42 @@ def fetch_adverts(key):
     expected = d.get("totalFiltered") or d.get("total") or 0
     if not adverts or abs(len(adverts) - expected) > max(10, expected * 0.02):
         sys.exit(f"Incomplete download: {len(adverts)} adverts read, API reports {expected}. Nothing written.")
-    return list(adverts.values())
+    return adverts
+
+
+def fetch_extra(key, base):
+    """Adverts from the additional sources that are not in the main list; None where a source could not be read."""
+    seen, extra = {}, {}
+    for code in EXTRA:
+        time.sleep(PAUSE)
+        try:
+            seen[code] = fetch_adverts(key, code)
+        except SystemExit as e:
+            print(f"{EXTRA[code]} not counted this run: {e}")
+            seen[code] = None
+    for code, found in seen.items():
+        others = set(base)
+        for c, f in seen.items():
+            if c != code and f:
+                others |= set(f)
+        extra[code] = None if found is None else [v for k, v in found.items() if k not in others]
+        if extra[code]:
+            shapes = {re.sub(r"[0-9]", "9", re.sub(r"[a-z]", "a", str(v.get("vacancyReference")))) for v in extra[code]}
+            print(f"{EXTRA[code]}: {len(extra[code])} extra adverts; reference formats {sorted(shapes)[:4]}")
+    return extra
 
 
 def clean(postcode):
     return "".join((postcode or "").split()).upper()
+
+
+def place_key(address):
+    code = clean(address.get("postcode"))
+    if code:
+        return code
+    if address.get("latitude") and address.get("longitude"):
+        return f"{address['latitude']},{address['longitude']}"
+    return ""
 
 
 def look_up(adverts):
@@ -82,12 +118,13 @@ def look_up(adverts):
     points = {}
     for v in adverts:
         for a in v.get("addresses") or []:
-            code = clean(a.get("postcode"))
+            code = place_key(a)
             if code and not points.get(code):
                 points[code] = (a.get("latitude"), a.get("longitude")) if a.get("latitude") and a.get("longitude") else None
     places, todo = {}, sorted(points)
-    for i in range(0, len(todo), 100):
-        d = request_json(f"{POSTCODES}/postcodes", body={"postcodes": todo[i:i + 100]})
+    named = [c for c in todo if "," not in c]
+    for i in range(0, len(named), 100):
+        d = request_json(f"{POSTCODES}/postcodes", body={"postcodes": named[i:i + 100]})
         for item in d["result"]:
             r = item["result"]
             if r:
@@ -103,7 +140,7 @@ def look_up(adverts):
                 places[code] = (r["codes"]["admin_district"], r.get("region"))
         time.sleep(0.2)
     lost = [c for c in todo if c not in places]
-    print(f"Postcodes: {len(todo)} read, {len(missing)} looked up by coordinates, {len(lost)} not found")
+    print(f"Postcodes and locations: {len(todo)} read, {len(missing)} looked up by coordinates, {len(lost)} not found")
     return places, len(lost)
 
 
@@ -113,7 +150,7 @@ def areas_of(advert, places):
     placed = bool(advert.get("isNationalVacancy"))
     if not placed:
         for a in advert.get("addresses") or []:
-            hit = places.get(clean(a.get("postcode")))
+            hit = places.get(place_key(a))
             if not hit:
                 continue
             placed = True
@@ -128,8 +165,10 @@ def main():
     key = os.environ.get("DISPLAY_ADVERT_API_KEY", "").strip()
     if not key:
         sys.exit("DISPLAY_ADVERT_API_KEY is not set.")
-    adverts = fetch_adverts(key)
-    places, lost = look_up(adverts)
+    base = fetch_adverts(key)
+    adverts = list(base.values())
+    extra = fetch_extra(key, base)
+    places, lost = look_up(adverts + [v for found in extra.values() for v in found or []])
 
     today = datetime.datetime.now(datetime.timezone.utc).date()
     week_ago = (today - datetime.timedelta(days=7)).isoformat()
@@ -155,11 +194,27 @@ def main():
         c["by_level"] = dict(sorted(c["by_level"].items()))
         c["by_route"] = dict(sorted(c["by_route"].items(), key=lambda kv: (-kv[1], kv[0])))
 
+    additional = {}
+    for code, found in extra.items():
+        if found is None:
+            additional[EXTRA[code]] = None
+            continue
+        row = {"areas": {a: {"adverts": 0, "positions": 0} for a in AREAS}, "national_adverts": 0, "unplaced_adverts": 0}
+        for v in found:
+            areas, placed = areas_of(v, places)
+            row["national_adverts"] += bool(v.get("isNationalVacancy"))
+            row["unplaced_adverts"] += not placed
+            for a in areas:
+                row["areas"][a]["adverts"] += 1
+                row["areas"][a]["positions"] += v.get("numberOfPositions") or 0
+        additional[EXTRA[code]] = row
+
     old = json.loads(OUT.read_text()) if OUT.exists() else {}
     history = {h["date"]: h for h in old.get("history", [])}
     history[today.isoformat()] = {
         "date": today.isoformat(),
         "areas": {a: {k: counts[a][k] for k in ("adverts", "positions", "posted_last_7_days")} for a in AREAS},
+        "additional": {n: r and {a: r["areas"][a]["adverts"] for a in AREAS} for n, r in additional.items()},
     }
     payload = {
         "meta": {
@@ -173,8 +228,8 @@ def main():
                               "full in every area it covers.",
             "national_note": "Adverts open to applicants across England have no workplace address, so they count in "
                              "England only.",
-            "scope_note": "NHS Jobs and Civil Service Jobs adverts, which the API offers as separate additional sources, are not "
-                          "included.",
+            "scope_note": "NHS Jobs and Civil Service Jobs adverts come from separate sources in the same API. They are "
+                          "listed under additional and are not included in the main counts.",
         },
         "latest": {
             "date": today.isoformat(),
@@ -183,6 +238,7 @@ def main():
             "multi_workplace_adverts": multi,
             "unplaced_adverts": unplaced,
             "postcodes_not_found": lost,
+            "additional": additional,
         },
         "history": [history[d] for d in sorted(history)],
     }
@@ -190,6 +246,10 @@ def main():
     print(f"{today}: {len(adverts)} adverts; national {national}; several workplaces {multi}; unplaced {unplaced}")
     for a in AREAS:
         print(f"  {a}: {counts[a]['adverts']} adverts, {counts[a]['positions']} positions")
+    for name, row in additional.items():
+        if row:
+            print(f"  {name} adverts: Tees Valley {row['areas'][TV]['adverts']}, North East {row['areas'][NE]['adverts']}, "
+                  f"England {row['areas'][ENG]['adverts']}, unplaced {row['unplaced_adverts']}")
 
 
 if __name__ == "__main__":
