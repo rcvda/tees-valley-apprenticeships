@@ -208,11 +208,11 @@ for y,g in ve.groupby("yp"):
                        "adverts":num(pd.to_numeric(g.adverts,errors="coerce").sum())}
 
 
-# ---------- 6. provider funding (final funded values, 2017/18..2024/25) ----------
+# ---------- 6. provider funding (final funded values, 2018/19..2024/25) ----------
+# 2017/18 is left out: DfE's file for that year has no levy column, so its totals are not comparable.
 FFV = os.path.join(HOME,"mnt","OneDrive-RCVDA-RCVDA","Data","Department for Education (DfE)","Further Education and Skills")
 OFSTED = os.path.join(HOME,"mnt","OneDrive-RCVDA-RCVDA","Data","Ofsted","FE and Skills Provider List","Further_education_and_skills_-_as_at_31_August_2026.csv")
-FFV_FILES=[("2017-18","2017-18_Funded___Delivered__-_03-06-2019_-_2.xlsx"),
- ("2018-19","2018-19_Delivered_and_Funded-_version_1.1__13-07-2020.xlsx"),
+FFV_FILES=[("2018-19","2018-19_Delivered_and_Funded-_version_1.1__13-07-2020.xlsx"),
  ("2019-20","2019_20_Funded_Publication_version1_.xlsx"),
  ("2020-21","2020_21_Funded_Publication_version1_.xlsx"),
  ("2021-22","2021_to_2022_final_funding_values.ods"),
@@ -229,7 +229,7 @@ def pf_classify(h):
     u=str(h).upper()
     if "DELIVERED" in u: return None
     if not (("APPRENTICE" in u) or ("APPS LEVY" in u)): return None
-    if any(k in u for k in ["PROCURED","CARRY","PRE-MAY","MAY 17"]): return "other"
+    if "CARRY" in u: return "other"
     if "NON-LEVY" in u or "NON LEVY" in u: return "nonlevy"
     if "LEVY" in u: return "levy"
     return "other"
@@ -306,14 +306,14 @@ meta={
    "population":{"label":"DfE, Apprenticeships 2024/25 — starts/participation per 100,000 population","url":"https://explore-education-statistics.service.gov.uk/find-statistics/apprenticeships/2024-25"},
    "since2010":{"label":"DfE FE data library — apprenticeship starts since May 2010 by local authority (to 2019/20)","url":"https://www.gov.uk/government/statistical-data-sets/fe-data-library-apprenticeships"},
    "headline":{"label":"DfE, Apprenticeships 2024/25 — headline full-year by level, levy, age, provider type (national/regional)","url":"https://explore-education-statistics.service.gov.uk/find-statistics/apprenticeships/2024-25"},
-   "funding":{"label":"DfE/ESFA final funded values to training providers 2017/18–2024/25 (apprenticeship levy and non-levy paid to providers), with Ofsted FE & skills provider list for region","url":"https://www.gov.uk/guidance/19-funding-allocations"}
+   "funding":{"label":"DfE/ESFA final funded values to training providers 2018/19–2024/25 (apprenticeship levy and non-levy paid to providers), with Ofsted FE & skills provider list for region","url":"https://www.gov.uk/guidance/19-funding-allocations"}
  },
  "notes":[
    "Borough starts, achievements and participation by level, age and sex cover 2019/20 onward; before that, borough data is starts only.",
    "Ethnicity and sector subject area are a 2024/25 snapshot at borough level.",
    "Levy split, provider type and the achievement rate are published at England and North East level only.",
    "The long starts trend is learner-residence based; 2010/11–2018/19 is from the FE data library series, 2019/20 onward from the full-year release.",
-   "Provider funding is from the DfE/ESFA final funded values (apprenticeship money actually paid to each provider), 2017/18 onward — the levy era. It is provider-identity, not learner geography: Tees Valley and North East here mean providers based in that area, not apprenticeship money for residents there.",
+   "Provider funding is from the DfE/ESFA final funded values (apprenticeship money actually paid to each provider), 2018/19 onward. DfE's 2017/18 file leaves out levy payments, so that year is not comparable. 'nonlevy' covers both procured non-levy contracts and non-levy funding through the apprenticeship service; 'other' is carry-in from earlier starts. It is provider-identity, not learner geography: Tees Valley and North East here mean providers based in that area, not apprenticeship money for residents there.",
    "Provider region uses the Ofsted FE & skills provider list (registered location). The Local-view basis additionally counts TTE Training, Redcar & Cleveland College and Cleveland Youth Association as Tees Valley. Providers absent from the current list (closed/merged) carry no region, so early-year North East and Tees Valley totals are slight undercounts (see ofsted_match_pct)."
  ]
 }
