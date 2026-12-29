@@ -202,10 +202,17 @@ for _,r in nn.iterrows():
 vac=rd("data/app-vacancies-adverts-202425-q4.csv"); vac["yp"]=vac.time_period.map(yp)
 ve=vac[vac.geographic_level=="National"].copy()
 if "Total" in set(ve.apps_level_faa.dropna().unique()): ve=ve[ve.apps_level_faa=="Total"]
+# DfE lists each month plus a yearly "Total" row, so read the Total row only. A year counts once all 12 months are in.
 vacancies={ENG:{}}
 for y,g in ve.groupby("yp"):
-    vacancies[ENG][y]={"vacancies":num(pd.to_numeric(g.vacancies,errors="coerce").sum()),
-                       "adverts":num(pd.to_numeric(g.adverts,errors="coerce").sum())}
+    is_total=g.month.str.strip().str.lower()=="total"
+    if g[~is_total].month.nunique()!=12: continue
+    assert is_total.sum()==1, f"vacancies {y}: expected one Total row"
+    t=g[is_total].iloc[0]
+    for k in ("vacancies","adverts"):
+        months=pd.to_numeric(g[~is_total][k],errors="coerce").sum()
+        assert abs(months-num(t[k]))<=60, f"{k} {y}: months sum to {months}, Total row says {t[k]}"
+    vacancies[ENG][y]={"vacancies":num(t.vacancies),"adverts":num(t.adverts)}
 
 
 # ---------- 6. provider funding (final funded values, 2018/19..2024/25) ----------
