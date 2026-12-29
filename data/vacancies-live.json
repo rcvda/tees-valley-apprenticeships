@@ -1,0 +1,220 @@
+{
+ "meta": {
+  "title": "Live apprenticeship adverts in Tees Valley",
+  "source": "DfE, Find an apprenticeship (Display Advert API, version 2)",
+  "source_url": "https://www.findapprenticeship.service.gov.uk/",
+  "licence": "Open Government Licence v3.0",
+  "basis": "Adverts open on the date shown, placed by workplace postcode. An advert with several workplaces counts once in each area it covers, so boroughs can add up to more than the Tees Valley total.",
+  "positions_note": "The API gives positions per advert, not per workplace, so an advert's positions count in full in every area it covers.",
+  "national_note": "Adverts open to applicants across England have no workplace address, so they count in England only.",
+  "scope_note": "NHS Jobs and Civil Service Jobs adverts, which the API offers as separate additional sources, are not included."
+ },
+ "latest": {
+  "date": "2026-12-29",
+  "areas": {
+   "Darlington": {
+    "adverts": 7,
+    "positions": 10,
+    "posted_last_7_days": 1,
+    "by_level": {
+     "3": 6,
+     "6": 1
+    },
+    "by_route": {
+     "Health and science": 4,
+     "Business and administration": 3
+    }
+   },
+   "Hartlepool": {
+    "adverts": 2,
+    "positions": 2,
+    "posted_last_7_days": 0,
+    "by_level": {
+     "2": 1,
+     "4": 1
+    },
+    "by_route": {
+     "Catering and hospitality": 1,
+     "Digital": 1
+    }
+   },
+   "Middlesbrough": {
+    "adverts": 6,
+    "positions": 6,
+    "posted_last_7_days": 0,
+    "by_level": {
+     "2": 2,
+     "3": 4
+    },
+    "by_route": {
+     "Health and science": 2,
+     "Catering and hospitality": 1,
+     "Digital": 1,
+     "Education and early years": 1,
+     "Engineering and manufacturing": 1
+    }
+   },
+   "Redcar & Cleveland": {
+    "adverts": 6,
+    "positions": 6,
+    "posted_last_7_days": 0,
+    "by_level": {
+     "2": 2,
+     "3": 4
+    },
+    "by_route": {
+     "Catering and hospitality": 2,
+     "Education and early years": 2,
+     "Health and science": 2
+    }
+   },
+   "Stockton-on-Tees": {
+    "adverts": 14,
+    "positions": 28,
+    "posted_last_7_days": 1,
+    "by_level": {
+     "2": 5,
+     "3": 6,
+     "6": 3
+    },
+    "by_route": {
+     "Construction and the built environment": 3,
+     "Health and science": 3,
+     "Business and administration": 2,
+     "Catering and hospitality": 2,
+     "Sales, marketing and procurement": 2,
+     "Education and early years": 1,
+     "Engineering and manufacturing": 1
+    }
+   },
+   "Tees Valley": {
+    "adverts": 34,
+    "positions": 48,
+    "posted_last_7_days": 2,
+    "by_level": {
+     "2": 10,
+     "3": 20,
+     "4": 1,
+     "6": 3
+    },
+    "by_route": {
+     "Health and science": 11,
+     "Catering and hospitality": 6,
+     "Business and administration": 4,
+     "Education and early years": 4,
+     "Construction and the built environment": 3,
+     "Digital": 2,
+     "Engineering and manufacturing": 2,
+     "Sales, marketing and procurement": 2
+    }
+   },
+   "North East": {
+    "adverts": 156,
+    "positions": 308,
+    "posted_last_7_days": 5,
+    "by_level": {
+     "2": 45,
+     "3": 87,
+     "4": 7,
+     "5": 1,
+     "6": 16
+    },
+    "by_route": {
+     "Health and science": 44,
+     "Business and administration": 25,
+     "Construction and the built environment": 22,
+     "Engineering and manufacturing": 21,
+     "Education and early years": 12,
+     "Catering and hospitality": 8,
+     "Digital": 8,
+     "Sales, marketing and procurement": 8,
+     "Care services": 3,
+     "Agriculture, environmental and animal care": 2,
+     "Transport and logistics": 2,
+     "Creative and design": 1
+    }
+   },
+   "England": {
+    "adverts": 3442,
+    "positions": 8489,
+    "posted_last_7_days": 115,
+    "by_level": {
+     "2": 913,
+     "3": 1964,
+     "4": 220,
+     "5": 42,
+     "6": 290,
+     "7": 13
+    },
+    "by_route": {
+     "Education and early years": 762,
+     "Health and science": 654,
+     "Engineering and manufacturing": 434,
+     "Business and administration": 416,
+     "Construction and the built environment": 277,
+     "Sales, marketing and procurement": 195,
+     "Digital": 157,
+     "Catering and hospitality": 134,
+     "Care services": 121,
+     "Legal, finance and accounting": 102,
+     "Agriculture, environmental and animal care": 93,
+     "Transport and logistics": 50,
+     "Hair and beauty": 27,
+     "Creative and design": 12,
+     "Protective services": 8
+    }
+   }
+  },
+  "national_adverts": 39,
+  "multi_workplace_adverts": 144,
+  "unplaced_adverts": 24,
+  "postcodes_not_found": 25
+ },
+ "history": [
+  {
+   "date": "2026-12-29",
+   "areas": {
+    "Darlington": {
+     "adverts": 7,
+     "positions": 10,
+     "posted_last_7_days": 1
+    },
+    "Hartlepool": {
+     "adverts": 2,
+     "positions": 2,
+     "posted_last_7_days": 0
+    },
+    "Middlesbrough": {
+     "adverts": 6,
+     "positions": 6,
+     "posted_last_7_days": 0
+    },
+    "Redcar & Cleveland": {
+     "adverts": 6,
+     "positions": 6,
+     "posted_last_7_days": 0
+    },
+    "Stockton-on-Tees": {
+     "adverts": 14,
+     "positions": 28,
+     "posted_last_7_days": 1
+    },
+    "Tees Valley": {
+     "adverts": 34,
+     "positions": 48,
+     "posted_last_7_days": 2
+    },
+    "North East": {
+     "adverts": 156,
+     "positions": 308,
+     "posted_last_7_days": 5
+    },
+    "England": {
+     "adverts": 3442,
+     "positions": 8489,
+     "posted_last_7_days": 115
+    }
+   }
+  }
+ ]
+}
